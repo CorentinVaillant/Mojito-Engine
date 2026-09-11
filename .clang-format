@@ -1,6 +1,5 @@
-BasedOnStyle: Google
+BasedOnStyle: LLVM
 Language: Cpp
-Standard: c++23
 
 # --------------------------------------------------------------------------
 # Pointer and Reference Alignment

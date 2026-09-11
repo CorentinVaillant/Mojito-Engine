@@ -1,0 +1,7 @@
+CompileFlags:
+  CompilationDatabase: "builddir"
+  Add: [-std=c++23]
+
+Diagnostics:
+  ClangTidy:
+    Add: modernize*
