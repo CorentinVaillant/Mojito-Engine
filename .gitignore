@@ -1,5 +1,10 @@
-# Created by https://www.toptal.com/developers/gitignore/api/meson,c++
+# Originaly created by https://www.toptal.com/developers/gitignore/api/meson,c++
 # Edit at https://www.toptal.com/developers/gitignore?templates=meson,c++
+# Modified by Corentin Vaillant
+
+### Spir-V units ###
+
+*.spv
 
 ### C++ ###
 # Prerequisites
@@ -9,7 +14,7 @@
 *.slo
 *.lo
 *.o
-*.obj
+#*.obj
 
 # Precompiled Headers
 *.gch

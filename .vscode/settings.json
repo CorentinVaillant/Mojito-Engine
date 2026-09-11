@@ -1,0 +1,5 @@
+{
+    "slang.format.clangFormatStyle": "LLVM",
+    "slang.inlayHints.parameterNames": false,
+    "cmake.sourceDirectory": "/home/corentin/Programation/C++/bugscraper_encore/subprojects/vk-bootstrap"
+}

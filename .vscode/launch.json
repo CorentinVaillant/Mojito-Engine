@@ -9,10 +9,10 @@
             "name": "C/C++ Debug: Launch with GDB",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/builddir/BugEnc",
+            "program": "${workspaceFolder}/builddir/Mojito",
             "args": [],
             "stopAtEntry": true,
-            "cwd": "${workspaceFolder}",
+            "cwd": "${workspaceFolder}/builddir",
             "environment": [],
             "MIMode": "gdb",
             "setupCommands": [
