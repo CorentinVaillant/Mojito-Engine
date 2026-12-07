@@ -1,5 +1,17 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <optional>
+#include <utility>
+
+#define VK_NO_PROTOTYPES
+#include <vulkan/vulkan_core.h>
+
 #include "backend/vk/buffer.hpp"
 #include "backend/vk/descriptor_set.hpp"
 #include "backend/vk/device_manager.hpp"
@@ -10,21 +22,12 @@
 #include "backend/vk/vk_utils.hpp"
 #include "engine/asset_store.hpp"
 #include "engine/engine_core.hpp"
-#include "engine/pass.hpp"
+#include "engine/passes/pass.hpp"
 #include "engine/vertex.hpp"
 #include "mjt_math/matrix.hpp"
 #include "mjt_math/vec3.hpp"
 #include "mjt_utils/assert.hpp"
 #include "mjt_utils/result.hpp"
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <filesystem>
-#include <format>
-#include <fstream>
-#include <optional>
-#include <utility>
-#include <vulkan/vulkan_core.h>
 
 namespace mjt {
 

@@ -1,5 +1,10 @@
 #pragma once
 
+#define VK_NO_PROTOTYPES
+#include <imgui.h>
+#include <imgui_impl_sdl3.h>
+#include <imgui_impl_vulkan.h>
+
 #include "backend/surface.hpp"
 #include "backend/vk/descriptor_pool.hpp"
 #include "backend/vk/enums.hpp"
@@ -7,11 +12,9 @@
 #include "backend/vk/vk_utils.hpp"
 #include "backend/vulkan_backend.hpp"
 #include "engine/draw_image.hpp"
-#include "engine/pass.hpp"
-#include "imgui.h"
-#include "imgui_impl_sdl3.h"
-#include "imgui_impl_vulkan.h"
+#include "engine/passes/pass.hpp"
 #include "mjt_utils/log.hpp"
+
 namespace mjt {
 
 class ImGuiPass : public IPass {
@@ -119,7 +122,6 @@ public:
     ImGui::Render();
     ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), ctx.cmd.raw());
     vkCmdEndRendering(ctx.cmd);
-
   }
 };
 

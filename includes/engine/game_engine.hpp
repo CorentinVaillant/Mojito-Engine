@@ -1,7 +1,5 @@
 #pragma once
 
-#include "engine/asset_store.hpp"
-#include "engine/graphic_pass.hpp"
 #include <filesystem>
 #include <memory>
 #include <utility>
@@ -17,11 +15,13 @@
 #include "backend/vk/swapchain_image.hpp"
 #include "backend/vk/vk_utils.hpp"
 #include "backend/vulkan_backend.hpp"
+#include "engine/asset_store.hpp"
 #include "engine/draw_image.hpp"
 #include "engine/engine_core.hpp"
 #include "engine/engine_params.hpp"
 #include "engine/frame_data.hpp"
-#include "engine/pass.hpp"
+#include "engine/passes/graphic_pass.hpp"
+#include "engine/passes/pass.hpp"
 #include "engine/scene.hpp"
 #include "engine/sprite.hpp"
 #include "engine/texture.hpp"

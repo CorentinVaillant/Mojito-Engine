@@ -17,7 +17,7 @@
 #include "engine/draw_image.hpp"
 #include "engine/engine_core.hpp"
 #include "engine/frame_data.hpp"
-#include "engine/pass.hpp"
+#include "engine/passes/pass.hpp"
 #include "mjt_math/vec2.hpp"
 #include "mjt_utils/log.hpp"
 #include "mjt_utils/result.hpp"

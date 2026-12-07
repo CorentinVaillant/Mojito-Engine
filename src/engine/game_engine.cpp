@@ -1,5 +1,4 @@
 
-#include "engine/draw_image.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -18,12 +17,13 @@
 #include "backend/vk/image_view.hpp"
 #include "backend/vk/pipeline.hpp"
 #include "backend/vk/vk_utils.hpp"
-#include "engine/compute_passes.hpp"
+#include "engine/draw_image.hpp"
 #include "engine/engine_core.hpp"
 #include "engine/frame_data.hpp"
 #include "engine/game_engine.hpp"
-#include "engine/graphic_pass.hpp"
-#include "engine/imgui_pass.hpp"
+#include "engine/passes/compute_passes.hpp"
+#include "engine/passes/graphic_pass.hpp"
+#include "engine/passes/imgui_pass.hpp"
 #include "image/image.hpp"
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
