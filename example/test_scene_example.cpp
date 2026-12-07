@@ -169,9 +169,9 @@ public:
     static constexpr long TARGET_DT_MICRO = 1'000'000 / 60;
     target_dt_micro = TARGET_DT_MICRO;
 
-    auto texture =
-        mjt::assert_ok(engine.load_texture_from_disk("../example/assets/Mio.png"),
-                       "could not load texture from disk ");
+    auto texture = mjt::assert_ok(
+        engine.load_texture_from_disk("../example/assets/Mio.png"),
+        "could not load texture from disk ");
 
     scene.sprite_collection.emplace_back(
         mjt::assert_ok(engine.create_sprite(mjt::SpriteCreateInfo{}, texture)));
@@ -374,8 +374,8 @@ auto main(int argc, char* argv[]) -> int {
 
   mjt::Logger::log_info("Running...");
 
-  mjt::SdlSurfaceParams params =
-      mjt::SdlSurfaceParams::create_vulkan_presset("Mojito Engine", {1080u,1080u});
+  mjt::SdlSurfaceParams params = mjt::SdlSurfaceParams::create_vulkan_presset(
+      "Mojito Engine", {1080u, 1080u});
 
   auto surface_ret = mjt::SdlSurface::create(params);
   if (!surface_ret) {
@@ -385,6 +385,7 @@ auto main(int argc, char* argv[]) -> int {
   }
 
   mjt::vk::BackendParams vk_params{};
+  vk_params.minimum_version = {1u, 3u};
   vk_params.app_name = "Test Engine";
   auto backend_ret = mjt::vk::Backend::create(surface_ret.unwrap(), vk_params);
   if (!backend_ret) {

@@ -23,8 +23,7 @@ func noiseCompute(uint32_t3 threadId: SV_DispatchThreadID) {
 
   let text_coord = threadId.xy;
   var text_dim : uint2;
-  var _lvl_nb : uint;
-  out_text.GetDimensions(0, text_dim.x, text_dim.y, _lvl_nb);
+  out_text.GetDimensions(text_dim.x, text_dim.y);
 
   if (any(text_coord >= text_dim))
     return;
