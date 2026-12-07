@@ -9,7 +9,6 @@ project(
 
   version: 'dev',
   meson_version: '>=1.1',
-
 )
 
 # Cpp source code
@@ -21,6 +20,7 @@ vkb_options.add_cmake_defines(
   {
     'VK_BOOTSTRAP_TEST': false,
     'VK_BOOTSTRAP_WERROR': false,
+    'CMAKE_POSITION_INDEPENDENT_CODE': true,
   },
 )
 
@@ -28,7 +28,6 @@ vkb_sub = cmake.subproject('vk-bootstrap', options: vkb_options)
 vkb_dep = vkb_sub.dependency('vk-bootstrap')
 
 srcs = [
-  'src/main.cpp',
   'src/backend/vulkan_backend.cpp',
   'src/backend/vk/queue.cpp',
   'src/backend/surface.cpp',
@@ -37,7 +36,6 @@ srcs = [
   'src/volk_impl.cpp',
   'src/vma_impl.cpp',
 ]
-tests = ['test/test.cpp']
 
 deps = [
   dependency('vulkan'),
@@ -60,7 +58,7 @@ buildtype = get_option('buildtype')
 if buildtype == 'debug'
   cpp_args += ['-DDEBUG_MODE', '-g3', '-O0']
 elif buildtype == 'release'
-  cpp_args += ['-DRELEASE_MODE', '-DNEBUG']
+  cpp_args += ['-DRELEASE_MODE', '-DNDEBUG']
 elif buildtype == 'debugoptimized'
   cpp_args += ['-DDEBUG_MODE']
 endif
@@ -78,11 +76,34 @@ cpp_args += ['-DSHADER_DIR="@0@"'.format(shader_dir)]
 message('cpp args : ', cpp_args)
 message('link args : ', link_args)
 
-executable(
-  'Mojito',
+mjt_engine_lib =  static_library(
+  'mojito_engine',
   srcs,
   include_directories: incdir,
   dependencies: deps,
   cpp_args: cpp_args,
   link_args: link_args,
 )
+
+mjt_engine_dep = declare_dependency(
+    link_with: mjt_engine_lib,
+    include_directories: incdir,
+)
+
+meson.override_dependency('mjt_engine', mjt_engine_dep)
+
+
+#Examples compilation
+examples = {
+  'TestScene': 'example/test_scene_example.cpp',
+}
+
+foreach ex_name, ex_src: examples
+  executable(
+    ex_name,
+    ex_src,
+    dependencies: [mjt_engine_dep] + deps,
+    cpp_args: cpp_args,
+    link_args: link_args,
+  )
+endforeach

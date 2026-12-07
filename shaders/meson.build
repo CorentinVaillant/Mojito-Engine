@@ -29,11 +29,11 @@ else
 endif
 
 shader_targets = []
-foreach src : shader_sources
+foreach ex_src : shader_sources
   shader_targets += custom_target(
-    fs.stem(src) + '_spv',
-    input: src,
-    output: fs.stem(src) + '.spv',
+    fs.stem(ex_src) + '_spv',
+    input: ex_src,
+    output: fs.stem(ex_src) + '.spv',
     command: [slangc, '@INPUT@', slang_args, '-o', '@OUTPUT@'],
     depend_files: shader_modules,
     build_by_default: true,
