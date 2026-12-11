@@ -59,15 +59,17 @@ class Image : public ImageRAII, public IAllocation<> {
   VmaAllocationInfo alloc_infos;
 
   ImageLayout curr_layout;
+  U32Vec3 extent;
   uint32_t mip_level_count, array_layer_count;
 
   //== Constructors ==//
 public:
-  Image(ImageRAII&& image, VmaAllocationInfo alloc_infos, ImageLayout layout,
-        uint32_t mip_level_count, uint32_t array_layer_count)
-      : ImageRAII(std::move(image)), alloc_infos(alloc_infos),
-        curr_layout(layout), mip_level_count(mip_level_count),
-        array_layer_count(array_layer_count) {}
+  Image(ImageRAII&& image, VmaAllocationInfo alloc_infos_, ImageLayout layout_,
+        U32Vec3 extent_, uint32_t mip_level_count_, uint32_t array_layer_count_)
+      : ImageRAII(std::move(image)), alloc_infos(alloc_infos_),
+        curr_layout(layout_), extent(extent_),
+        mip_level_count(mip_level_count_),
+        array_layer_count(array_layer_count_) {}
 
   Image(Image&& rval) = default;
   auto operator=(Image&& rval) -> Image& = default;
@@ -131,8 +133,22 @@ public:
         .replace_ok(Image{{{.image = result, .alloc = allocation}, {allocator}},
                           res_info,
                           init_layout,
+                          extent,
                           mip_level,
                           array_layers});
+  }
+
+  //== Getters ==//
+  [[nodiscard]] auto get_current_layout() const -> ImageLayout {
+    return curr_layout;
+  }
+
+  [[nodiscard]] auto get_extent() const -> U32Vec3 { return extent; }
+  [[nodiscard]] auto get_mip_level_count() const -> uint32_t {
+    return mip_level_count;
+  }
+  [[nodiscard]] auto get_array_layer_count() const -> uint32_t {
+    return array_layer_count;
   }
 
   //== Methods ==//

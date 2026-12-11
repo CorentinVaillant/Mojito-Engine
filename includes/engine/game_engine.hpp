@@ -160,8 +160,11 @@ public:
   auto load_texture(vk::Image&& image, vk::Format format) -> Texture {
     auto shared_ptr = assets_store.add_image(std::move(image));
 
+    auto extent = (shared_ptr->get_extent());
+
     return Texture{
         .image = shared_ptr,
+        .extent = {extent.x, extent.y},
         .format = format,
     };
   }
@@ -201,7 +204,7 @@ public:
   }
 
   auto create_sprite(const SpriteCreateInfo& infos, Texture texture) -> auto {
-    return Sprite::create(core.manager, texture, infos);
+    return Sprite::create(core.manager, texture, infos, infos.sprite_name);
   }
 
   auto resize_swapchain(SVec2 new_size) -> vk::VulkanResult<>;

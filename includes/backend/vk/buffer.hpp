@@ -35,11 +35,17 @@ class Buffer : public BufferRAII, public IAllocation<T> {
 
   //== Attributs ==//
   VmaAllocationInfo alloc_infos;
+  VkDeviceSize items_count;
 
   //== Constructors ==//
 public:
-  Buffer(BufferRAII&& buffer, VmaAllocationInfo alloc_infos)
-      : BufferRAII(std::move(buffer)), alloc_infos(alloc_infos) {}
+  Buffer(BufferRAII&& buffer_, VmaAllocationInfo alloc_infos_,
+         VkDeviceSize count_ = VK_WHOLE_SIZE)
+      : BufferRAII(std::move(buffer_)), alloc_infos(alloc_infos_),
+        items_count(count_) {
+    if (items_count == ~0u)
+      items_count = alloc_infos.size;
+  }
 
   Buffer(Buffer&& rval) = default;
   auto operator=(Buffer&& rval) -> Buffer& = default;
@@ -93,8 +99,10 @@ public:
     return MakeVulkanResult(vmaCreateBuffer(allocator, &buffer_infos,
                                             &allocation_infos, &buffer,
                                             &allocation, &infos))
-        .replace_ok(Buffer{
-            {{.buffer = buffer, .alloc = allocation}, {allocator}}, infos});
+        .replace_ok(
+            Buffer{{{.buffer = buffer, .alloc = allocation}, {allocator}},
+                   infos,
+                   static_cast<VkDeviceSize>(count)});
   }
   static auto
   create_gpu_only(HandleRef<VmaAllocator> allocator,
@@ -154,9 +162,15 @@ public:
     return alloc_infos;
   }
 
-  [[nodiscard]] auto inline size() -> VkDeviceSize {
-    return alloc_infos.size / sizeof(T);
+  [[nodiscard]] auto inline byte_size() -> VkDeviceSize {
+    return items_count * sizeof(T);
   }
+
+  [[nodiscard]] auto inline alloc_byte_size() -> VkDeviceSize {
+    return alloc_infos.size;
+  }
+
+  [[nodiscard]] auto inline count() -> VkDeviceSize { return items_count; }
 
   [[nodiscard]] auto inline get_allocation() const -> VmaAllocation override {
     return handle.alloc;

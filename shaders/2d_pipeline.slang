@@ -14,10 +14,9 @@ struct Vertex {
 }
 
 struct Instance {
+  row_major float4x4 local_transform;
   uint32_t texture_index;
-  float4x4 local_transform;
 }
-
 //////////////////////////////////////////////////////////////////////////////////////////////////////
 
 struct VertexOut {
@@ -28,6 +27,7 @@ struct VertexOut {
 
 struct Fragment {
   float4 color : SV_Target;
+  float depth : SV_Depth;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -51,8 +51,10 @@ StructuredBuffer<Instance> instances;
 
 [shader("vertex")]
 func vertex_shader(uint vtx_id: SV_VulkanVertexID,
-                   uint instance_id: SV_InstanceID)
+                   uint instance_id: SV_VulkanInstanceID)
     ->VertexOut {
+  static_assert(sizeof(Instance) == 68, "");
+
   let vtx = vtx_buff[vtx_id];
   let instance = instances[instance_id];
 
@@ -71,15 +73,9 @@ func vertex_shader(uint vtx_id: SV_VulkanVertexID,
 func fragment_shader(VertexOut i)->Fragment {
   var output : Fragment;
 
-  // if (NonUniformResourceIndex(i.texture_id) < textures.getCount()) {
-  //   let texture = textures[NonUniformResourceIndex(i.texture_id)];
-  //   output.color = texture.Sample(sampler, i.uv);
-  // } else {
-  //   output.color = sample_missing_texture(i.uv);
-  // }
-
   let texture = textures[NonUniformResourceIndex(i.texture_id)];
   output.color = texture.Sample(sampler, i.uv);
-  output.color = sample_missing_texture(i.uv);
+  //output.color = sample_missing_texture(i.uv);
+  output.depth = i.sv_position.z;
   return output;
 }

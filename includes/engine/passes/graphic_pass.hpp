@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mjt_utils/log.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -284,11 +285,11 @@ public:
     //-- Pipeline
     vk::GraphicPipelineCreationParameters params{};
     params //|
-        .add_vtx_input_binding_desc(0, sizeof(Vec4))
-        .add_vtx_input_binding_desc(1, sizeof(Vec3))
-        // .add_dynamic_state(vk::DynamicState::Viewport)
+        .add_vtx_input_binding_desc(0, sizeof(Vec3))
+        .add_vtx_input_binding_desc(1, sizeof(float))
+        .add_vtx_input_binding_desc(2, sizeof(Vec3))
+        .add_vtx_input_binding_desc(3, sizeof(float))
         .add_dynamic_state(vk::DynamicState::ViewportWithCount)
-        // .add_dynamic_state(vk::DynamicState::Scissor)
         .add_dynamic_state(vk::DynamicState::ScissorWithCount)
         .add_color_attachment_format(vk::Format::R16G16B16A16Sfloat)
         .set_depth_attachment_format(vk::Format::D32Sfloat)
@@ -529,9 +530,11 @@ class Simple2DSpritePass : public IGraphicPass {
 
 public:
   struct Instance {
-    uint32_t texture_idx;
     Mat4 transform;
+    uint32_t texture_idx;
   };
+
+  static_assert(sizeof(Instance) == 68);
 
   using PushCst = Mat4;
 
@@ -556,10 +559,10 @@ private:
 
   static constexpr uint32_t VTX_COUNT = 4;
   static constexpr std::array<Vertex, VTX_COUNT> VTX_ARRAY{
-      Vertex{.pos = {0.f, 0.f, 1.f}, .u = 0.f, .normal{}, .v = 0.f}, // 0
-      Vertex{.pos = {1.f, 0.f, 1.f}, .u = 1.f, .normal{}, .v = 0.f}, // 1
-      Vertex{.pos = {1.f, 1.f, 1.f}, .u = 1.f, .normal{}, .v = 1.f}, // 2
-      Vertex{.pos = {0.f, 1.f, 1.f}, .u = 0.f, .normal{}, .v = 1.f}, // 3
+      Vertex{.pos = {0.f, 0.f, 0.5f}, .u = 0.f, .normal{}, .v = 0.f}, // 0
+      Vertex{.pos = {1.f, 0.f, 0.5f}, .u = 1.f, .normal{}, .v = 0.f}, // 1
+      Vertex{.pos = {1.f, 1.f, 0.5f}, .u = 1.f, .normal{}, .v = 1.f}, // 2
+      Vertex{.pos = {0.f, 1.f, 0.5f}, .u = 0.f, .normal{}, .v = 1.f}, // 3
   };
 
   static constexpr uint32_t IDX_COUNT = 6;
@@ -617,16 +620,12 @@ public:
 
     // Make pipeline params
     vk::GraphicPipelineCreationParameters params{};
-    params.add_vtx_input_binding_desc(0, sizeof(Vec3))
-        .add_vtx_input_binding_desc(1, sizeof(float))
-        .add_vtx_input_binding_desc(2, sizeof(Vec3))
-        .add_vtx_input_binding_desc(3, sizeof(float))
-        .add_dynamic_state(vk::DynamicState::ViewportWithCount)
+    params.add_dynamic_state(vk::DynamicState::ViewportWithCount)
         .add_dynamic_state(vk::DynamicState::ScissorWithCount)
         .add_color_attachment_format(vk::Format::R16G16B16A16Sfloat)
         .set_depth_attachment_format(vk::Format::D32Sfloat)
-        .set_depth_test_enable(true)
-        .set_depth_compare_op(VK_COMPARE_OP_GREATER)
+        .set_depth_test_enable(false)
+        .set_depth_compare_op(VK_COMPARE_OP_LESS_OR_EQUAL)
         .set_cullmode(vk::CullMode::None)
         .set_front_face(true)
         .add_default_color_blend_attachment()
@@ -687,12 +686,13 @@ public:
 
     write_descr_set(ctx, scene, vtx_buff, instances_buff, descr_set);
 
+    auto instance_count = static_cast<uint32_t>(instances_buff.count());
     ctx.frame.add_buffer_to_delete_queue(std::move(instances_buff));
 
     this->cache = Cache{
         .transforms = scene.camera.get_matrix(),
         .descr_set = descr_set,
-        .instance_count = static_cast<uint32_t>(instances_buff.size()),
+        .instance_count = instance_count,
     };
 
     return vk::Ok{};
@@ -707,10 +707,6 @@ protected:
   }
   auto get_pipeline_layout() -> vk::PipelineLayoutRAII& override {
     return this->layout;
-  }
-
-  auto record_draw(PassCtx& ctx) -> void override {
-    vkCmdDrawIndexed(ctx.cmd, IDX_COUNT, this->cache->instance_count, 0, 0, 0);
   }
 
   auto is_record_necessary() -> bool override { return cache.has_value(); }
@@ -732,6 +728,10 @@ protected:
                          VK_INDEX_TYPE_UINT32);
   };
 
+  auto record_draw(PassCtx& ctx) -> void override {
+    vkCmdDrawIndexed(ctx.cmd, IDX_COUNT, this->cache->instance_count, 0, 0, 0);
+  }
+
 private:
   static auto create_vtx_buffer(EngineCore& core)
       -> vk::VulkanResult<vk::Buffer<Vertex>> {
@@ -749,8 +749,8 @@ private:
 
   static auto create_idx_buffer(EngineCore& core)
       -> vk::VulkanResult<vk::Buffer<unsigned int>> {
-    auto idx_buffer_res = vk::Buffer<uint32_t>::create(
 
+    auto idx_buffer_res = vk::Buffer<uint32_t>::create(
         core.allocator, {},
         {vk::AllocationCreateFlag::Mapped,
          vk::AllocationCreateFlag::HostAccessSequentialWrite},
@@ -784,7 +784,7 @@ private:
 
     uint32_t index = 0u;
     for (auto& inst : instances) {
-      inst.transform = scene.sprite_collection[index].transform;
+      inst.transform = scene.sprite_collection[index].transform.to_matrix();
       inst.texture_idx = index;
       index++;
     }
@@ -796,7 +796,8 @@ private:
         index, vk::BufferUsageFlag::StorageBuffer, vk::MemoryUsage::Auto);
 
     if (!buff_res)
-      buff_res.unwrap().write(instances).unwrap(); // Flags are set properly
+      return buff_res;
+    buff_res.unwrap().write(instances).unwrap(); // Flags are set properly
 
     return buff_res;
   }
@@ -807,17 +808,17 @@ private:
                        vk::DescriptorSetRef descr_set) -> void {
 
     vk::DescriptorWriter w{};
-    w.write_buffer(0, vtx_buff.buffer_ref(), VTX_COUNT, 0,
+    w.write_buffer(0, vtx_buff.buffer_ref(), vtx_buff.byte_size(), 0,
                    vk::DescriptorType::StorageBuffer);
 
     auto sampler_ref = sampler.ref();
     uint32_t index = 0;
     for (auto& s : scene.sprite_collection)
       w.write_image(1, s.view.ref(), vk::ImageLayout::ShaderReadOnlyOptimal,
-                    vk::DescriptorType::SampledImage, std::nullopt, index);
+                    vk::DescriptorType::SampledImage, std::nullopt, index++);
 
     w.write_sampler(2, sampler_ref);
-    w.write_buffer(3, instances.buffer_ref(), instances.size(), 0,
+    w.write_buffer(3, instances.buffer_ref(), instances.byte_size(), 0,
                    vk::DescriptorType::StorageBuffer);
 
     w.update_set(ctx.core.manager.device, descr_set);

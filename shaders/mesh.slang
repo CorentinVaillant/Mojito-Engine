@@ -48,9 +48,7 @@ func vertex_shader(uint vtx_id: SV_VulkanVertexID, uint inst_id: SV_VulkanInstan
     ->VertexOut {
   let inst = instances[inst_id];
   let vtx = vtx_buff[vtx_id];
-  if (inst_id != 0)
-    printf("instance : %u\n", inst_id);
-
+  
   var vtx_out : VertexOut;
   vtx_out.sv_position =
       mul(pushed.transform, mul(inst.tranform, float4(vtx.pos, 1)));

@@ -1,3 +1,4 @@
+#include "engine/texture.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -169,12 +170,18 @@ public:
     static constexpr long TARGET_DT_MICRO = 1'000'000 / 60;
     target_dt_micro = TARGET_DT_MICRO;
 
-    auto texture = mjt::assert_ok(
+    mjt::Texture texture = mjt::assert_ok(
         engine.load_texture_from_disk("../example/assets/Mio.png"),
         "could not load texture from disk ");
 
+    mjt::SpriteCreateInfo sprite_infos{
+        .sprite_name = "Mio",
+        .texture_offset{0},
+        .extent = static_cast<mjt::Vec2>(texture.extent),
+    };
+
     scene.sprite_collection.emplace_back(
-        mjt::assert_ok(engine.create_sprite(mjt::SpriteCreateInfo{}, texture)));
+        mjt::assert_ok(engine.create_sprite(sprite_infos, texture)));
 
     // Load teapot
     static constexpr const char* OBJ_PATH = "../example/assets/test_scene.obj";
@@ -318,6 +325,37 @@ public:
 
           ImGui::SliderFloat("Scale", &scene.scale, 0.1f, 10.f);
           ImGui::SliderFloat("Beach width ", &scene.beach_width, 0.001f, 1.f);
+        } else if (scene.selected_scene == mjt::Scene::SPRITE_TEST_ID) {
+          ImGui::InputFloat3("Camera position", &scene.camera.position.x);
+
+          float pitch_dg = scene.camera.pitch * mjt::RAD_TO_DEG_FACTOR;
+          ImGui::SliderFloat("Pitch : ", &pitch_dg, -180.f, 180.f);
+          scene.camera.pitch = pitch_dg * mjt::DEG_TO_RAD_FACTOR;
+
+          float yaw_dg = scene.camera.yaw * mjt::RAD_TO_DEG_FACTOR;
+          ImGui::SliderFloat("Yaw : ", &yaw_dg, -180.f, 180.f);
+          scene.camera.yaw = yaw_dg * mjt::DEG_TO_RAD_FACTOR;
+
+          float fov_dg = scene.camera.fov * mjt::RAD_TO_DEG_FACTOR;
+          ImGui::SliderFloat("FOV : ", &fov_dg, 0.1f, 180.f);
+          scene.camera.fov = fov_dg * mjt::DEG_TO_RAD_FACTOR;
+
+          auto camera_mat = scene.camera.get_matrix();
+          ImGui::InputFloat("Camera z near", &scene.camera.z_near);
+          ImGui::InputFloat("Camera z far", &scene.camera.z_far);
+          scene.camera.z_near = std::min(std::max(scene.camera.z_near, 0.0001f),
+                                         scene.camera.z_far - 0.0001f);
+          ImGui::Text("Camera matrix : \n"
+                      "[%f, %f, %f, %f],\n"
+                      "[%f, %f, %f, %f],\n"
+                      "[%f, %f, %f, %f],\n"
+                      "[%f, %f, %f, %f]",
+                      camera_mat[0][0], camera_mat[0][1], camera_mat[0][2],
+                      camera_mat[0][3], camera_mat[1][0], camera_mat[1][1],
+                      camera_mat[1][2], camera_mat[1][3], camera_mat[2][0],
+                      camera_mat[2][1], camera_mat[2][2], camera_mat[2][3],
+                      camera_mat[3][0], camera_mat[3][1], camera_mat[3][2],
+                      camera_mat[3][3]);
         } else {
           ImGui::Text("No parameters for this scene.");
         }
@@ -342,6 +380,34 @@ public:
             ImGui::InputFloat4("Rotation", &q.r);
             m.transform.rotation = mjt::Rotation{q};
             for (auto v : m.transform.to_matrix().array) {
+              label = std::format("({}) [{:.3f}, {:.3f}, {:.3f}, {:.3f}]", l,
+                                  v[0], v[1], v[2], v[3]);
+              l++;
+              ImGui::Text("%s", label.c_str());
+            }
+
+            ImGui::PopID();
+          }
+
+          ImGui::EndMenu();
+        }
+      } else if (scene.selected_scene == mjt::Scene::SPRITE_TEST_ID) {
+        if (ImGui::BeginMenu("Sprites :")) {
+
+          std::string label = "";
+          int id = 0;
+          for (auto& s : scene.sprite_collection) {
+            ImGui::PushID(id++);
+
+            ImGui::Text("%s", s.name.c_str());
+            size_t l = 0;
+            label = std::format("{}'s position : ", s.name.c_str());
+            ImGui::InputFloat3(label.c_str(), &s.transform.translation[0]);
+            ImGui::InputFloat("Scale", &s.transform.scale);
+            auto q = s.transform.rotation.quat.get();
+            ImGui::InputFloat4("Rotation", &q.r);
+            s.transform.rotation = mjt::Rotation{q};
+            for (auto v : s.transform.to_matrix().array) {
               label = std::format("({}) [{:.3f}, {:.3f}, {:.3f}, {:.3f}]", l,
                                   v[0], v[1], v[2], v[3]);
               l++;

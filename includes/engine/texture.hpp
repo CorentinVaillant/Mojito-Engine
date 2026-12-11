@@ -2,6 +2,7 @@
 
 #include "backend/vk/enums.hpp"
 #include "backend/vk/image.hpp"
+#include "mjt_math/vec2.hpp"
 #include <memory>
 namespace mjt {
 
@@ -16,6 +17,7 @@ struct Sampler {};
 struct Texture {
   std::shared_ptr<vk::Image> image;
 
+  U32Vec2 extent;
   Format format;
   Wrapping wrapping = Wrapping::Repeat;
   Filtering min_filtering = Filtering::Linear,

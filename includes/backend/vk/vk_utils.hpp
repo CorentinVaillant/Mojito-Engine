@@ -21,6 +21,8 @@
 #include "mjt_utils/result.hpp"
 
 namespace mjt::vk {
+//=============Constantants utils=============//
+static constexpr size_t STD_430_ALIGNEMENT = 16;
 
 //=============Conversion utils=============//
 
