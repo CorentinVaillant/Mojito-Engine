@@ -6,6 +6,7 @@
 #include <fstream>
 #include <optional>
 #include <utility>
+#include <vulkan/vulkan_core.h>
 
 #include "backend/vk/descriptor_set.hpp"
 #include "backend/vk/device_manager.hpp"
@@ -178,16 +179,18 @@ public:
     warn_draw = false;
 
     pipeline.bind(ctx.cmd);
-    VkPushConstantsInfo push_infos{
-        .sType = VK_STRUCTURE_TYPE_PUSH_CONSTANTS_INFO,
-        .pNext = nullptr,
-        .layout = layout.raw(),
-        .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
-        .offset = 0,
-        .size = sizeof(PushConstant),
-        .pValues = &this->push_cst,
-    };
-    vkCmdPushConstants2(ctx.cmd, &push_infos);
+    // VkPushConstantsInfo push_infos{
+    //     .sType = VK_STRUCTURE_TYPE_PUSH_CONSTANTS_INFO,
+    //     .pNext = nullptr,
+    //     .layout = this->layout.raw(),
+    //     .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+    //     .offset = 0,
+    //     .size = sizeof(PushConstant),
+    //     .pValues = &this->push_cst,
+    // };
+
+    vkCmdPushConstants(ctx.cmd,layout.raw(), VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(PushConstant),&this->push_cst);
+    
     cache->descr_set_ref.bind(ctx.cmd, vk::PipelineBindPoint::Compute, layout);
 
     vkCmdDispatch(ctx.cmd,
