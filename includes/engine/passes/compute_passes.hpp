@@ -6,6 +6,8 @@
 #include <fstream>
 #include <optional>
 #include <utility>
+
+#define VK_NO_PROTOTYPES
 #include <vulkan/vulkan_core.h>
 
 #include "backend/vk/descriptor_set.hpp"
@@ -189,8 +191,9 @@ public:
     //     .pValues = &this->push_cst,
     // };
 
-    vkCmdPushConstants(ctx.cmd,layout.raw(), VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(PushConstant),&this->push_cst);
-    
+    vkCmdPushConstants(ctx.cmd, layout.raw(), VK_SHADER_STAGE_COMPUTE_BIT, 0,
+                       sizeof(PushConstant), &this->push_cst);
+
     cache->descr_set_ref.bind(ctx.cmd, vk::PipelineBindPoint::Compute, layout);
 
     vkCmdDispatch(ctx.cmd,

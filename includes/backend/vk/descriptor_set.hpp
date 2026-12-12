@@ -1,6 +1,5 @@
 #pragma once
 
-#include "mjt_utils/assert.hpp"
 #include <deque>
 #include <vector>
 
@@ -10,6 +9,7 @@
 #include "backend/vk/device_manager.hpp"
 #include "backend/vk/enums.hpp"
 #include "backend/vk/vk_utils.hpp"
+#include "mjt_utils/assert.hpp"
 namespace mjt::vk {
 
 //== DescriptorSet Helper structs ==//
