@@ -74,53 +74,62 @@ public:
   Image(Image&& rval) = default;
   auto operator=(Image&& rval) -> Image& = default;
 
-  static auto create(HandleRef<VmaAllocator> allocator,
-                     ImageCreateFlags img_flags, ImageType type, Format format,
-                     U32Vec3 extent, uint32_t mip_level, uint32_t array_layers,
-                     SampleCount sample_count, ImageTiling tilling,
-                     ImageUsageFlags image_usage, ImageLayout init_layout,
-                     AllocationCreateFlags allocation_flags,
-                     MemoryUsage mem_usages = MemoryUsage::Auto,
-                     MemoryProperties required_mem_props = {},
-                     MemoryProperties prefered_mem_props = {},
-                     std::span<const uint32_t> concurent_queue_indices = {},
-                     AllocationCreationAdditionals additionals = {})
+  struct ImageCreateInfos {
+    ImageCreateFlags img_flags;
+    ImageType type;
+    Format format;
+    U32Vec3 extent;
+    uint32_t mip_level;
+    uint32_t array_layers;
+    SampleCount sample_count;
+    ImageTiling tilling;
+    ImageUsageFlags image_usage;
+    ImageLayout init_layout;
+    AllocationCreateFlags allocation_flags;
+    MemoryUsage mem_usages = MemoryUsage::Auto;
+    MemoryProperties required_mem_props = {};
+    MemoryProperties prefered_mem_props = {};
+    std::span<const uint32_t> concurent_queue_indices = {};
+    AllocationCreationAdditionals additionals = {};
+  };
+
+    static auto create(HandleRef<VmaAllocator> allocator,ImageCreateInfos infos)
       -> VulkanResult<Image> {
 
     VkImageCreateInfo image_info{
         .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
         .pNext = nullptr,
-        .flags = img_flags,
+        .flags = infos.img_flags,
         .imageType = static_cast<VkImageType>(
-            type), // TODO > Gess type from extent overload
-        .format = static_cast<VkFormat>(format),
-        .extent = to_extent3D(extent),
-        .mipLevels = mip_level,
-        .arrayLayers = array_layers,
-        .samples = static_cast<VkSampleCountFlagBits>(sample_count),
-        .tiling = static_cast<VkImageTiling>(tilling),
-        .usage = image_usage,
-        .sharingMode = concurent_queue_indices.empty()
+            infos.type), // TODO > Gess type from extent overload
+        .format = static_cast<VkFormat>(infos.format),
+        .extent = to_extent3D(infos.extent),
+        .mipLevels = infos.mip_level,
+        .arrayLayers = infos.array_layers,
+        .samples = static_cast<VkSampleCountFlagBits>(infos.sample_count),
+        .tiling = static_cast<VkImageTiling>(infos.tilling),
+        .usage = infos.image_usage,
+        .sharingMode = infos.concurent_queue_indices.empty()
                            ? VK_SHARING_MODE_EXCLUSIVE
                            : VK_SHARING_MODE_CONCURRENT,
         .queueFamilyIndexCount =
-            static_cast<uint32_t>(concurent_queue_indices.size()),
-        .pQueueFamilyIndices = concurent_queue_indices.data(),
-        .initialLayout = static_cast<VkImageLayout>(init_layout),
+            static_cast<uint32_t>(infos.concurent_queue_indices.size()),
+        .pQueueFamilyIndices = infos.concurent_queue_indices.data(),
+        .initialLayout = static_cast<VkImageLayout>(infos.init_layout),
     };
     VmaAllocationCreateInfo alloc_info{
 
-        .flags = allocation_flags,
-        .usage = static_cast<VmaMemoryUsage>(mem_usages),
-        .requiredFlags = required_mem_props,
+        .flags = infos.allocation_flags,
+        .usage = static_cast<VmaMemoryUsage>(infos.mem_usages),
+        .requiredFlags = infos.required_mem_props,
 
-        .preferredFlags = prefered_mem_props,
-        .memoryTypeBits = additionals.memory_type_bits,
-        .pool = additionals.pool.has_value() ? additionals.pool->raw()
+        .preferredFlags = infos.prefered_mem_props,
+        .memoryTypeBits = infos.additionals.memory_type_bits,
+        .pool = infos.additionals.pool.has_value() ? infos.additionals.pool->raw()
                                              : VK_NULL_HANDLE,
-        .pUserData = additionals.p_user_data,
-        .priority = additionals.priority,
-        .minAlignment = additionals.min_alignment,
+        .pUserData = infos.additionals.p_user_data,
+        .priority = infos.additionals.priority,
+        .minAlignment = infos.additionals.min_alignment,
 
     };
 
@@ -132,10 +141,10 @@ public:
                                            &result, &allocation, &res_info))
         .replace_ok(Image{{{.image = result, .alloc = allocation}, {allocator}},
                           res_info,
-                          init_layout,
-                          extent,
-                          mip_level,
-                          array_layers});
+                          infos.init_layout,
+                          infos.extent,
+                          infos.mip_level,
+                          infos.array_layers});
   }
 
   //== Getters ==//

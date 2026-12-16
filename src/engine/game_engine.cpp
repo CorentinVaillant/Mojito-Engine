@@ -300,9 +300,17 @@ auto GameEngine::create_gpu_image(const Image& image,
   vk::ImageUsageFlags image_usages = MINIMUM_IMAGE_USAGES | usages;
 
   auto gpu_image_res = vk::Image::create(
-      core.allocator, flags, vk::ImageType::Type2d, gpu_format, extent, 1, 1,
-      vk::SampleCount::Count1, vk::ImageTiling::Optimal, image_usages,
-      vk::ImageLayout::Undefined, {});
+      core.allocator, {.img_flags = flags,
+                       .type = vk::ImageType::Type2d,
+                       .format = gpu_format,
+                       .extent = extent,
+                       .mip_level = 1,
+                       .array_layers = 1,
+                       .sample_count = vk::SampleCount::Count1,
+                       .tilling = vk::ImageTiling::Optimal,
+                       .image_usage = image_usages,
+                       .init_layout = vk::ImageLayout::Undefined,
+                       .allocation_flags = {}});
 
   if (!gpu_image_res)
     return std::move(gpu_image_res.unwrap_err());
@@ -441,10 +449,19 @@ auto GameEngine::create_draw_image(EngineCore& core, U32Vec2 resolution)
 
   // Draw image
   auto draw_image_ret = vk::Image::create(
-      core.allocator, {}, vk::ImageType::Type2d, DRAW_FORMAT,
-      U32Vec3(resolution.x, resolution.y, 1u), 1, 1, vk::SampleCount::Count1,
-      vk::ImageTiling::Optimal, DRAW_IMAGE_USAGES, vk::ImageLayout::Undefined,
-      {}, vk::MemoryUsage::AutoPreferDevice, vk::MemoryProperty::DeviceLocal);
+      core.allocator, {.img_flags = {},
+                       .type = vk::ImageType::Type2d,
+                       .format = DRAW_FORMAT,
+                       .extent = U32Vec3(resolution.x, resolution.y, 1u),
+                       .mip_level = 1,
+                       .array_layers = 1,
+                       .sample_count = vk::SampleCount::Count1,
+                       .tilling = vk::ImageTiling::Optimal,
+                       .image_usage = DRAW_IMAGE_USAGES,
+                       .init_layout = vk::ImageLayout::Undefined,
+                       .allocation_flags = {},
+                       .mem_usages = vk::MemoryUsage::AutoPreferDevice,
+                       .required_mem_props = vk::MemoryProperty::DeviceLocal});
   if (!draw_image_ret)
     return {std::move(draw_image_ret.unwrap_err())};
 
@@ -457,13 +474,23 @@ auto GameEngine::create_draw_image(EngineCore& core, U32Vec2 resolution)
 
   // Depth image
   auto depth_image_ret = vk::Image::create(
-      core.allocator, {}, vk::ImageType::Type2d, DEPTH_FORMAT,
-      U32Vec3(resolution.x, resolution.y, 1u), 1, 1, vk::SampleCount::Count1,
-      vk::ImageTiling::Optimal,
-      {vk::ImageUsageFlag::TransferSrc, vk::ImageUsageFlag::TransferDst,
-       vk::ImageUsageFlag::Storage, vk::ImageUsageFlag::DepthStencilAttachment},
-      vk::ImageLayout::Undefined, {}, vk::MemoryUsage::AutoPreferDevice,
-      vk::MemoryProperty::DeviceLocal);
+      core.allocator,
+      {.img_flags = {},
+       .type = vk::ImageType::Type2d,
+       .format = DEPTH_FORMAT,
+       .extent = U32Vec3(resolution.x, resolution.y, 1u),
+       .mip_level = 1,
+       .array_layers = 1,
+       .sample_count = vk::SampleCount::Count1,
+       .tilling = vk::ImageTiling::Optimal,
+       .image_usage = {vk::ImageUsageFlag::TransferSrc,
+                       vk::ImageUsageFlag::TransferDst,
+                       vk::ImageUsageFlag::Storage,
+                       vk::ImageUsageFlag::DepthStencilAttachment},
+       .init_layout = vk::ImageLayout::Undefined,
+       .allocation_flags = {},
+       .mem_usages = vk::MemoryUsage::AutoPreferDevice,
+       .required_mem_props = vk::MemoryProperty::DeviceLocal});
   if (!depth_image_ret)
     return {std::move(depth_image_ret.unwrap_err())};
 
