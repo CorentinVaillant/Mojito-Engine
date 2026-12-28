@@ -8,7 +8,7 @@
 
 namespace mjt {
 
-template <typename T> class ActiveEventLoop;
+template <typename T = std::monostate> class ActiveEventLoop;
 
 struct WindowEvent {
   SDL_Event event;

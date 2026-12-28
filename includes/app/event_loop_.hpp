@@ -12,7 +12,7 @@ namespace mjt {
 
 template <typename T> class EventLoop;
 
-template <typename T = std::monostate> class ActiveEventLoop {
+template <typename T> class ActiveEventLoop {
   friend EventLoop<T>;
   //== Attributs ==//
   // Attributs from EventLoop
