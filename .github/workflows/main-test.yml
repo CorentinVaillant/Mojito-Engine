@@ -17,13 +17,11 @@ jobs:
 
       - name: Install Meson and Ninja
         run: pip install meson ninja
-
-      - name: Setup Vulkan SDK
-        uses: humbletim/setup-vulkan-sdk@v1.2.1
-        with:
-          vulkan-query-version: 1.3.296.0
-          vulkan-components: Vulkan-Headers, Vulkan-Loader
-          vulkan-use-cache: true
+      
+      - name: Install Vulkan dev packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libvulkan-dev vulkan-validationlayers glslang-tools spirv-tools
 
       - name: Configure
         run: meson setup build
