@@ -1,0 +1,8 @@
+[wrap-git]
+url = https://github.com/KhronosGroup/Vulkan-Utility-Libraries.git
+revision = v1.4.363
+depth = 1
+patch_directory = vulkan-utility-libraries
+
+[provide]
+dependency_names = vulkan-utility-headers

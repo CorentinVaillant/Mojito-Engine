@@ -37,7 +37,17 @@ srcs = [
   'src/vma_impl.cpp',
 ]
 
+vk_headers = dependency('vulkan-headers')
+vk_utils   = dependency('vulkan-utility-headers')
+
+assert(
+  vk_headers.version() == vk_utils.version(),
+  'Vulkan-Headers (@0@) and Vulkan-Utility-Libraries (@1@) must be the same version'.format(
+    vk_headers.version(), vk_utils.version()))
+
 deps = [
+  vk_headers,
+  vk_utils,
   dependency('vulkan'),
   dependency('sdl3'),
   vkb_dep,
