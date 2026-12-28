@@ -23,6 +23,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libvulkan-dev vulkan-validationlayers glslang-tools spirv-tools
 
+      - name: Install SDL3 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libudev-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            libwayland-dev wayland-protocols libdecor-0-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libdrm-dev libgbm-dev libegl-dev libgl-dev \
+            libdbus-1-dev libibus-1.0-dev libsndio-dev
+
       - name: Configure
         run: meson setup build
 
