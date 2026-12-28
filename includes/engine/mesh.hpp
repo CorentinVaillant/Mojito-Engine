@@ -217,7 +217,7 @@ private:
   }
 };
 
-class MeshResource : IResource {
+class MeshResource : public IResource {
   using VBuff = vk::Buffer<Vertex>;
   using IBuff = vk::Buffer<uint32_t>;
 
@@ -235,10 +235,10 @@ public:
   static auto create(vk::HandleRef<VmaAllocator> allocator, const Mesh& mesh)
       -> vk::VulkanResult<MeshResource> {
     auto vres = create_vbuff(allocator, mesh.vertices);
-    if (vres)
+    if (!vres)
       return {std::move(vres.unwrap_err())};
     auto ires = create_ibuff(allocator, mesh.indices);
-    if (ires)
+    if (!ires)
       return {std::move(ires.unwrap_err())};
 
     return {MeshResource{std::move(vres.unwrap()), std::move(ires.unwrap())}};
