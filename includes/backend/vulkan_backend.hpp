@@ -26,11 +26,17 @@
 namespace mjt::vk {
 
 class Backend {
+public:
+  struct DebugData {
+    bool throw_on_error = true;
+  };
+
 private:
   //== Attributes ==//
   static constexpr VkAllocationCallbacks* alloc_callbacks{nullptr};
   VkInstance instance = VK_NULL_HANDLE;
   VkDebugUtilsMessengerEXT debug_messenger = VK_NULL_HANDLE;
+  std::unique_ptr<DebugData> debug_data;
   uint32_t api_version;
 
   VkSurfaceKHR surface = VK_NULL_HANDLE;

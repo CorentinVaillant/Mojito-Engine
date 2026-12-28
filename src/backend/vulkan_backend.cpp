@@ -1,4 +1,6 @@
 #include <cstdint>
+#include <memory>
+#include <stdexcept>
 #include <sys/types.h>
 
 #define VK_NO_PROTOTYPES
@@ -33,34 +35,133 @@ auto Backend::create(SdlSurface& surface, BackendParams& creation_params)
   }
 }
 
+auto object_type_to_str(VkObjectType type) -> const char* {
+#define CASE(t)                                                                \
+  case t:                                                                      \
+    return #t;
+  switch (type) {
+    CASE(VK_OBJECT_TYPE_UNKNOWN)
+    CASE(VK_OBJECT_TYPE_INSTANCE)
+    CASE(VK_OBJECT_TYPE_PHYSICAL_DEVICE)
+    CASE(VK_OBJECT_TYPE_DEVICE)
+    CASE(VK_OBJECT_TYPE_QUEUE)
+    CASE(VK_OBJECT_TYPE_SEMAPHORE)
+    CASE(VK_OBJECT_TYPE_COMMAND_BUFFER)
+    CASE(VK_OBJECT_TYPE_FENCE)
+    CASE(VK_OBJECT_TYPE_DEVICE_MEMORY)
+    CASE(VK_OBJECT_TYPE_BUFFER)
+    CASE(VK_OBJECT_TYPE_IMAGE)
+    CASE(VK_OBJECT_TYPE_EVENT)
+    CASE(VK_OBJECT_TYPE_QUERY_POOL)
+    CASE(VK_OBJECT_TYPE_BUFFER_VIEW)
+    CASE(VK_OBJECT_TYPE_IMAGE_VIEW)
+    CASE(VK_OBJECT_TYPE_SHADER_MODULE)
+    CASE(VK_OBJECT_TYPE_PIPELINE_CACHE)
+    CASE(VK_OBJECT_TYPE_PIPELINE_LAYOUT)
+    CASE(VK_OBJECT_TYPE_RENDER_PASS)
+    CASE(VK_OBJECT_TYPE_PIPELINE)
+    CASE(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT)
+    CASE(VK_OBJECT_TYPE_SAMPLER)
+    CASE(VK_OBJECT_TYPE_DESCRIPTOR_POOL)
+    CASE(VK_OBJECT_TYPE_DESCRIPTOR_SET)
+    CASE(VK_OBJECT_TYPE_FRAMEBUFFER)
+    CASE(VK_OBJECT_TYPE_COMMAND_POOL)
+    CASE(VK_OBJECT_TYPE_DESCRIPTOR_UPDATE_TEMPLATE)
+    CASE(VK_OBJECT_TYPE_SAMPLER_YCBCR_CONVERSION)
+    CASE(VK_OBJECT_TYPE_PRIVATE_DATA_SLOT)
+    CASE(VK_OBJECT_TYPE_SURFACE_KHR)
+    CASE(VK_OBJECT_TYPE_SWAPCHAIN_KHR)
+    CASE(VK_OBJECT_TYPE_DISPLAY_KHR)
+    CASE(VK_OBJECT_TYPE_DISPLAY_MODE_KHR)
+    CASE(VK_OBJECT_TYPE_DEBUG_REPORT_CALLBACK_EXT)
+    CASE(VK_OBJECT_TYPE_VIDEO_SESSION_KHR)
+    CASE(VK_OBJECT_TYPE_VIDEO_SESSION_PARAMETERS_KHR)
+    CASE(VK_OBJECT_TYPE_CU_MODULE_NVX)
+    CASE(VK_OBJECT_TYPE_CU_FUNCTION_NVX)
+    CASE(VK_OBJECT_TYPE_DEBUG_UTILS_MESSENGER_EXT)
+    CASE(VK_OBJECT_TYPE_GPA_SESSION_AMD)
+    CASE(VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_KHR)
+    CASE(VK_OBJECT_TYPE_VALIDATION_CACHE_EXT)
+    CASE(VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_NV)
+    CASE(VK_OBJECT_TYPE_PERFORMANCE_CONFIGURATION_INTEL)
+    CASE(VK_OBJECT_TYPE_DEFERRED_OPERATION_KHR)
+    CASE(VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_NV)
+    CASE(VK_OBJECT_TYPE_BUFFER_COLLECTION_FUCHSIA)
+    CASE(VK_OBJECT_TYPE_MICROMAP_EXT)
+    CASE(VK_OBJECT_TYPE_TENSOR_ARM)
+    CASE(VK_OBJECT_TYPE_TENSOR_VIEW_ARM)
+    CASE(VK_OBJECT_TYPE_OPTICAL_FLOW_SESSION_NV)
+    CASE(VK_OBJECT_TYPE_SHADER_EXT)
+    CASE(VK_OBJECT_TYPE_PIPELINE_BINARY_KHR)
+    CASE(VK_OBJECT_TYPE_DATA_GRAPH_PIPELINE_SESSION_ARM)
+    CASE(VK_OBJECT_TYPE_EXTERNAL_COMPUTE_QUEUE_NV)
+    CASE(VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_EXT)
+    CASE(VK_OBJECT_TYPE_INDIRECT_EXECUTION_SET_EXT)
+    CASE(VK_OBJECT_TYPE_SHADER_INSTRUMENTATION_ARM)
+    CASE(VK_OBJECT_TYPE_MAX_ENUM)
+  }
+
+  return "Not impl";
+
+#undef CASE
+}
+
 auto debug_callback(VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
                     VkDebugUtilsMessageTypeFlagsEXT messageType,
                     const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
-                    void*) -> VkBool32 {
+                    void* debug_data) -> VkBool32 {
 
   const char* msg_type = vkb::to_string_message_type(messageType);
   const char* msg_name = pCallbackData->pMessageIdName;
   const char* msg = pCallbackData->pMessage;
 
-  if (messageSeverity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
-    Logger::log_error("[{}] ({}) {}", msg_type, msg_name, msg);
-    return VK_FALSE;
-  } else if (messageSeverity >=
-             VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) {
-    Logger::log_warning("[{}] ({}) {}", msg_type, msg_name, msg);
-    return VK_FALSE;
+  auto throw_on_err = false;
+  if (pCallbackData != nullptr)
+    throw_on_err =
+        reinterpret_cast<Backend::DebugData*>(debug_data)->throw_on_error;
 
-  } else if (messageSeverity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT) {
-    Logger::log_info("[{}] ({}) {}", msg_type, msg_name, msg);
-    return VK_FALSE;
-  } else if (messageSeverity >=
-             VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT) {
-    Logger::log_debug("[{}] ({}) {}", msg_type, msg_name, msg);
-    return VK_FALSE;
-
-  } else {
-    return VK_FALSE;
+  const LogLevel* log_out = &Logger::TRACE;
+  switch (messageSeverity) {
+  case VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT:
+    log_out = &Logger::DEBUG;
+    break;
+  case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
+    log_out = &Logger::INFO;
+    break;
+  case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
+    log_out = &Logger::WARNING;
+    break;
+  case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:
+    log_out = &Logger::ERROR;
+    break;
+  default:
+    break;
   }
+
+  Logger::log(*log_out, "[{}] ({}) {}", msg_type, msg_name, msg);
+
+  Logger::log_debug("\t queue labels({})   :", pCallbackData->queueLabelCount);
+  for (uint32_t i = 0; i < pCallbackData->queueLabelCount; i++)
+    Logger::log_debug("\t\t {}", pCallbackData->pQueueLabels[i].pLabelName);
+
+  Logger::log_debug("\t cmd buff labels({}):", pCallbackData->cmdBufLabelCount);
+  for (uint32_t i = 0; i < pCallbackData->cmdBufLabelCount; i++)
+    Logger::log_debug("\t\t {}", pCallbackData->pCmdBufLabels[i].pLabelName);
+
+  Logger::log_debug("\t objects ({}):", pCallbackData->objectCount);
+  for (uint32_t i = 0; i < pCallbackData->objectCount; i++)
+    Logger::log_debug("\t\t {} : types {}, handle 0x{:x}",
+                      pCallbackData->pObjects[i].pObjectName
+                          ? pCallbackData->pObjects[i].pObjectName
+                          : "Unamed",
+                      object_type_to_str(pCallbackData->pObjects[i].objectType),
+                      pCallbackData->pObjects[i].objectHandle);
+
+  if (messageSeverity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT &&
+      throw_on_err)
+    throw std::runtime_error("Throw from debug callbacks");
+
+  return VK_FALSE;
 }
 
 auto gpu_type_str(VkPhysicalDeviceType type) -> const char* {
@@ -102,6 +203,8 @@ auto Backend::init(SdlSurface& sdl_surface, BackendParams& params)
   if (params.use_validation_layer)
     Logger::log_warning("Using Vulkan validation layer, could have an impact "
                         "on the performance.");
+
+  debug_data = std::make_unique<DebugData>(params.stop_on_vulkan_error);
   auto inst_ret =
       inst_builder //
           .set_app_name(params.app_name.c_str())
@@ -112,6 +215,7 @@ auto Backend::init(SdlSurface& sdl_surface, BackendParams& params)
           .enable_extension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME)
 #endif
           .set_debug_callback(debug_callback)
+          .set_debug_callback_user_data_pointer(debug_data.get())
           .require_api_version(VK_MAKE_API_VERSION(0, params.minimum_version.x,
                                                    params.minimum_version.y, 0))
           ///...
@@ -145,17 +249,20 @@ auto Backend::init(SdlSurface& sdl_surface, BackendParams& params)
   // Init the physical device
 
   vkb::PhysicalDeviceSelector selector{vkb_instance, this->surface};
-  auto selector_ret =
-      selector
-          .set_minimum_version(params.minimum_version.x,
-                               params.minimum_version.y)
-          .set_required_features(params.physical_device_feature)
-          .set_required_features_11(params.physical_device_Vk11_feature)
-          .set_required_features_12(params.physical_device_Vk12_feature)
-          .set_required_features_13(params.physical_device_Vk13_feature)
-          .set_required_features_14(params.physical_device_Vk14_feature)
-          .add_required_extensions(params.devices_extensions)
-          .select_devices();
+  selector
+      .set_minimum_version(params.minimum_version.x, params.minimum_version.y)
+      .set_required_features(params.physical_device_feature)
+      .add_required_extensions(params.devices_extensions);
+  if (version[2] >= 1)
+    selector.set_required_features_11(params.physical_device_Vk11_feature);
+  if (version[2] >= 2)
+    selector.set_required_features_12(params.physical_device_Vk12_feature);
+  if (version[2] >= 3)
+    selector.set_required_features_13(params.physical_device_Vk13_feature);
+  if (version[2] >= 4)
+    selector.set_required_features_14(params.physical_device_Vk14_feature);
+
+  auto selector_ret = selector.select_devices();
   if (!selector_ret) {
     Logger::log_error("Could not select a physical device ({})",
                       selector_ret.error().message());

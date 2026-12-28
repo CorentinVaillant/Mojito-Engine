@@ -1,4 +1,3 @@
-#include "engine/texture.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -6,6 +5,7 @@
 #include <format>
 #include <memory>
 #include <optional>
+#include <string>
 #include <thread>
 #include <utility>
 
@@ -21,6 +21,7 @@
 #include "app/event_loop_.hpp"
 #include "backend/surface.hpp"
 #include "backend/vulkan_backend.hpp"
+#include "backend/vulkan_backend_params.hpp"
 #include "common.hpp"
 #include "engine/camera.hpp"
 #include "engine/engine_params.hpp"
@@ -28,6 +29,7 @@
 #include "engine/mesh.hpp"
 #include "engine/scene.hpp"
 #include "engine/sprite.hpp"
+#include "engine/texture.hpp"
 #include "mjt_math/math.hpp"
 #include "mjt_math/matrix.hpp"
 #include "mjt_math/transform.hpp"
@@ -36,14 +38,6 @@
 #include "mjt_utils/assert.hpp"
 #include "mjt_utils/log.hpp"
 #include "mjt_utils/result.hpp"
-
-#include "app/event_loop_.hpp"
-#include "backend/surface.hpp"
-#include "backend/vulkan_backend.hpp"
-#include "backend/vulkan_backend_params.hpp"
-#include "mjt_utils/log.hpp"
-
-#include <string>
 
 namespace bs {
 class App : public mjt::IApp<> {
@@ -433,7 +427,7 @@ auto main(int argc, char* argv[]) -> int {
     const char* verbose_lvl_char = argv[1];
 
     auto verbose_lvl = std::stoul(verbose_lvl_char);
-    mjt::Logger::set_log_level(static_cast<mjt::LogLevel>(verbose_lvl));
+    mjt::Logger::set_log_level(verbose_lvl);
 
     mjt::Logger::log_trace("Logging trace");
   }
