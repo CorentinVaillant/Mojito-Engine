@@ -18,6 +18,9 @@ jobs:
       - name: Install Meson and Ninja
         run: pip install meson ninja
 
+      - name: Setup Vulkan SDK
+        uses: humbletim/setup-vulkan-sdk@v1.2.1
+
       - name: Configure
         run: meson setup build
 
