@@ -140,7 +140,7 @@ public:
 
     return MakeVulkanResult(vmaCreateImage(allocator, &image_info, &alloc_info,
                                            &result, &allocation, &res_info))
-        .replace_ok(Image{{{.image = result, .alloc = allocation}, {allocator}},
+        .replace_ok(Image{{{result, allocation}, {allocator}},
                           res_info,
                           infos.init_layout,
                           infos.extent,

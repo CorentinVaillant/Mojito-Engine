@@ -39,6 +39,16 @@
 #include "mjt_utils/log.hpp"
 #include "mjt_utils/result.hpp"
 
+#if defined(__clang__)
+#pragma message "Using clang as compiler"
+#elif defined(__GNUC__) || defined(__GNUG__)
+#pragma message "Using g++ as compiler"
+#elif defined(_MSC_VER)
+#pragma message "Using msvc as compiler"
+#else
+#pragma message "Using an unknow compiler"
+#endif
+
 namespace bs {
 class App : public mjt::IApp<> {
 

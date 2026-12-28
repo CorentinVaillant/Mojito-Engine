@@ -46,7 +46,8 @@ public:
 protected:
   [[nodiscard]] virtual auto get_alloc_infos() const -> VmaAllocationInfo = 0;
   [[nodiscard]] virtual auto get_allocation() const -> VmaAllocation = 0;
-  [[nodiscard]] virtual auto get_allocator() const -> HandleRef<VmaAllocator> = 0;
+  [[nodiscard]] virtual auto get_allocator() const
+      -> HandleRef<VmaAllocator> = 0;
 
 public:
   //* Only flush write data
@@ -112,6 +113,21 @@ struct BufferAllocationHandles {
   VkBuffer buffer = VK_NULL_HANDLE;
   VmaAllocation alloc = VK_NULL_HANDLE;
 
+  BufferAllocationHandles(VkBuffer buffer_ = VK_NULL_HANDLE,
+                          VmaAllocation alloc_ = VK_NULL_HANDLE)
+      : buffer{buffer_}, alloc{alloc_} {}
+
+  BufferAllocationHandles(const BufferAllocationHandles&) = default;
+  BufferAllocationHandles(BufferAllocationHandles&&) = default;
+
+  auto operator=(const BufferAllocationHandles&)
+      -> BufferAllocationHandles& = default;
+
+  BufferAllocationHandles(decltype(VK_NULL_HANDLE) null_handle) {
+    buffer = null_handle;
+    alloc = null_handle;
+  }
+
   auto operator=(decltype(VK_NULL_HANDLE) null_handle)
       -> BufferAllocationHandles& {
     buffer = null_handle;
@@ -131,6 +147,21 @@ struct BufferAllocationHandles {
 struct ImageAllocationHandles {
   VkImage image = VK_NULL_HANDLE;
   VmaAllocation alloc = VK_NULL_HANDLE;
+
+  ImageAllocationHandles(VkImage image_ = VK_NULL_HANDLE,
+                         VmaAllocation alloc_ = VK_NULL_HANDLE)
+      : image{image_}, alloc{alloc_} {}
+
+  ImageAllocationHandles(const ImageAllocationHandles&) = default;
+  ImageAllocationHandles(ImageAllocationHandles&&) = default;
+
+  auto operator=(const ImageAllocationHandles&)
+      -> ImageAllocationHandles& = default;
+
+  ImageAllocationHandles(decltype(VK_NULL_HANDLE) null_handle) {
+    image = null_handle;
+    alloc = null_handle;
+  }
 
   auto operator=(decltype(VK_NULL_HANDLE) null_handle)
       -> ImageAllocationHandles& {

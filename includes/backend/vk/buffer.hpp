@@ -99,10 +99,9 @@ public:
     return MakeVulkanResult(vmaCreateBuffer(allocator, &buffer_infos,
                                             &allocation_infos, &buffer,
                                             &allocation, &infos))
-        .replace_ok(
-            Buffer{{{.buffer = buffer, .alloc = allocation}, {allocator}},
-                   infos,
-                   static_cast<VkDeviceSize>(count)});
+        .replace_ok(Buffer{{{buffer, allocation}, {allocator}},
+                           infos,
+                           static_cast<VkDeviceSize>(count)});
   }
   static auto
   create_gpu_only(HandleRef<VmaAllocator> allocator,
