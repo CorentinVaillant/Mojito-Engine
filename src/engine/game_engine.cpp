@@ -245,7 +245,7 @@ auto GameEngine::resize_swapchain(SVec2 new_size) -> vk::VulkanResult<> {
   return vk::Ok{};
 }
 
-auto GameEngine::create_gpu_image(const Image& image,
+auto GameEngine::create_gpu_image(const CPUImage& image,
                                   vk::ImageAspectFlags aspects,
                                   vk::ImageCreateFlags flags,
                                   vk::ImageUsageFlags usages)
@@ -289,7 +289,7 @@ auto GameEngine::create_gpu_image(const Image& image,
   auto staged_buffer_res = vk::Buffer<>::create_staging(
       core.allocator, {}, {},
       static_cast<uint32_t>(extent.x * extent.y * extent.z *
-                            Image::img_format_size(format)),
+                            CPUImage::img_format_size(format)),
       BUFFER_USAGES);
   if (!staged_buffer_res)
     return std::move(staged_buffer_res.unwrap_err());
@@ -468,7 +468,11 @@ auto GameEngine::create_draw_image(EngineCore& core, U32Vec2 resolution)
   // Draw image view
   auto draw_image_view_ret = vk::ImageView::create(
       core.manager, draw_image_ret.unwrap().ref().image_ref(),
-      vk::ImageViewType::Type2D, DRAW_FORMAT, vk::ImageAspectFlag::Color, 0, 1);
+      {.view_type = vk::ImageViewType::Type2D,
+       .format = DRAW_FORMAT,
+       .aspects = vk::ImageAspectFlag::Color,
+       .base_mip_level = 0,
+       .level_count = 1});
   if (!draw_image_view_ret)
     return {std::move(draw_image_view_ret.unwrap_err())};
 
@@ -497,8 +501,11 @@ auto GameEngine::create_draw_image(EngineCore& core, U32Vec2 resolution)
   // Depth image view
   auto depth_image_view_ret = vk::ImageView::create(
       core.manager, depth_image_ret.unwrap().ref().image_ref(),
-      vk::ImageViewType::Type2D, DEPTH_FORMAT, vk::ImageAspectFlag::Depth, 0,
-      1);
+      {.view_type = vk::ImageViewType::Type2D,
+       .format = DEPTH_FORMAT,
+       .aspects = vk::ImageAspectFlag::Depth,
+       .base_mip_level = 0,
+       .level_count = 1});
   if (!depth_image_view_ret)
     return {std::move(depth_image_view_ret.unwrap_err())};
 

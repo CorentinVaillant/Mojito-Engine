@@ -1,9 +1,13 @@
 #pragma once
 
+#include "backend/vk/buffer.hpp"
+#include "backend/vk/vk_utils.hpp"
+#include "engine/resource_manager.hpp"
 #include "engine/vertex.hpp"
 #include "mjt_math/transform.hpp"
 #include "mjt_math/vec2.hpp"
 #include "mjt_math/vec3.hpp"
+#include "mjt_utils/assert.hpp"
 #include "mjt_utils/log.hpp"
 #include "mjt_utils/result.hpp"
 
@@ -210,6 +214,74 @@ private:
 
     Logger::log_trace("Parse {} -> {}", word, result);
     return result;
+  }
+};
+
+class MeshResource : IResource {
+  using VBuff = vk::Buffer<Vertex>;
+  using IBuff = vk::Buffer<uint32_t>;
+
+  //== Attributs ==//
+private:
+  VBuff vertex_buffer;
+  IBuff index_buffer;
+
+  //== Constructors ==//
+public:
+  MeshResource(VBuff&& vertex_buffer_, IBuff&& index_buffer_)
+      : vertex_buffer(std::move(vertex_buffer_)),
+        index_buffer(std::move(index_buffer_)) {}
+
+  static auto create(vk::HandleRef<VmaAllocator> allocator, const Mesh& mesh)
+      -> vk::VulkanResult<MeshResource> {
+    auto vres = create_vbuff(allocator, mesh.vertices);
+    if (vres)
+      return {std::move(vres.unwrap_err())};
+    auto ires = create_ibuff(allocator, mesh.indices);
+    if (ires)
+      return {std::move(ires.unwrap_err())};
+
+    return {MeshResource{std::move(vres.unwrap()), std::move(ires.unwrap())}};
+  }
+
+  //== Methods ==//
+public:
+  [[nodiscard]] auto get_vbuffer() const -> const auto& {
+    return vertex_buffer;
+  }
+  [[nodiscard]] auto get_vbuffer() -> auto& { return vertex_buffer; }
+  [[nodiscard]] auto get_ibuffer() const -> const auto& { return index_buffer; }
+  [[nodiscard]] auto get_ibuffer() -> auto& { return index_buffer; }
+
+private:
+  static auto create_vbuff(vk::HandleRef<VmaAllocator> allocator,
+                           std::span<const Vertex> vertex)
+      -> vk::VulkanResult<VBuff> {
+    auto res = VBuff::create(allocator, vk::BufferCreateFlags{},
+                             {vk::AllocationCreateFlag::Mapped,
+                              vk::AllocationCreateFlag::HostAccessRandom},
+                             static_cast<uint32_t>(vertex.size_bytes()),
+                             vk::BufferUsageFlag::VertexBuffer);
+    if (!res)
+      return res;
+
+    assert_ok(res.unwrap().write(vertex), "The flags should be set properly");
+    return res;
+  }
+  static auto create_ibuff(vk::HandleRef<VmaAllocator> allocator,
+                           std::span<const uint32_t> indices)
+      -> vk::VulkanResult<IBuff> {
+    auto res = IBuff::create(allocator, vk::BufferCreateFlags{},
+                             {vk::AllocationCreateFlag::Mapped,
+                              vk::AllocationCreateFlag::HostAccessRandom},
+                             static_cast<uint32_t>(indices.size_bytes()),
+                             vk::BufferUsageFlag::IndexBuffer);
+
+    if (!res)
+      return res;
+
+    assert_ok(res.unwrap().write(indices), "The flags should be set properly");
+    return res;
   }
 };
 

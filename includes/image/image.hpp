@@ -7,7 +7,6 @@
 #include <fstream>
 #include <ios>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include <stb/stb_image.h>
@@ -24,133 +23,101 @@ namespace mjt {
 
 enum class ImageFormat { R = 1, RA = 2, RGB = 3, RGBA = 4 };
 
-class Image {
+class CPUImage {
   std::vector<uint8_t> data;
   SVec3 size;
   ImageFormat format;
 
   //== Constructors ==//
 private:
-  Image(std::vector<uint8_t>&& data, SVec3 size, ImageFormat format)
+  CPUImage(std::vector<uint8_t>&& data, SVec3 size, ImageFormat format)
       : data(std::move(data)), size(size), format(format) {
     mjtassert(size.x * size.y * size.z * img_format_size(format) ==
                   this->data.size(),
               "The size of data and size does not match !");
   }
 
-  EXPLICIT_COPY(Image);
+  EXPLICIT_COPY(CPUImage);
 
 public:
-  struct CreationError : public IError {
-    struct MissmatchSizes : public IError {
+  struct MissmatchSizes : public IError {
 
-      SVec2 img_size;
-      size_t channels;
-      size_t data_size;
+    SVec2 img_size;
+    size_t channels;
+    size_t data_size;
 
-      MissmatchSizes(SVec2 img_size, size_t channels, size_t data_size)
-          : img_size(img_size), channels(channels), data_size(data_size) {}
-
-      [[nodiscard]]
-      auto to_string() const -> std::string override {
-        size_t prod = img_size.x * img_size.y * channels;
-        return std::format(
-            "The size of data and size does not match ({}*{}*{} = {} != {}) ",
-            img_size.x, img_size.y, channels, prod, data_size);
-      }
-    };
-
-    struct WrongSize : public IError {
-      IVec3 sizes;
-      [[nodiscard]]
-      auto to_string() const -> std::string override {
-
-        return std::format("Got wrong images sizes ({})", sizes);
-      }
-
-      WrongSize(IVec3 sizes) : sizes(sizes) {}
-    };
-
-    struct WrongColorFormat : public IError {
-      [[nodiscard]]
-      auto to_string() const -> std::string override {
-        return "Got a wrong color format. ";
-      }
-    };
-
-    struct StbiFailedToLoad : public IError {
-      [[nodiscard]]
-      auto to_string() const -> std::string override {
-        return "Stbi failed to load the image (either alloc fail or corupt "
-               "data) ";
-      }
-    };
-
-    struct FailedToOpenFile : public IError {
-      std::filesystem::path path;
-
-      FailedToOpenFile(std::filesystem::path&& path)
-          : path(std::forward<std::filesystem::path>(path)) {}
-      [[nodiscard]]
-      auto to_string() const -> std::string override {
-        return std::format("Could no open file at {}", path.c_str());
-      }
-    };
-
-    using Inner = std::variant<MissmatchSizes, StbiFailedToLoad, WrongSize,
-                               WrongColorFormat, FailedToOpenFile>;
-    Inner error;
+    MissmatchSizes(SVec2 img_size, size_t channels, size_t data_size)
+        : img_size(img_size), channels(channels), data_size(data_size) {}
 
     [[nodiscard]]
     auto to_string() const -> std::string override {
-      return std::visit([](const auto& err) -> auto { return err.to_string(); },
-                        error);
+      size_t prod = img_size.x * img_size.y * channels;
+      return std::format(
+          "The size of data and size does not match ({}*{}*{} = {} != {}) ",
+          img_size.x, img_size.y, channels, prod, data_size);
     }
-
-    CreationError(MissmatchSizes&& v)
-        : error(std::forward<MissmatchSizes>(v)) {}
-
-    CreationError(StbiFailedToLoad&& v)
-        : error(std::forward<StbiFailedToLoad>(v)) {}
-
-    CreationError(WrongSize&& v) : error(std::forward<WrongSize>(v)) {}
-    CreationError(WrongColorFormat&& v)
-        : error(std::forward<WrongColorFormat>(v)) {}
-    CreationError(FailedToOpenFile&& v)
-        : error(std::forward<FailedToOpenFile>(v)) {}
   };
 
+  struct WrongSize : public IError {
+    IVec3 sizes;
+    [[nodiscard]]
+    auto to_string() const -> std::string override {
+
+      return std::format("Got wrong images sizes ({})", sizes);
+    }
+
+    WrongSize(IVec3 sizes) : sizes(sizes) {}
+  };
+
+  struct WrongColorFormat : public IError {
+    [[nodiscard]]
+    auto to_string() const -> std::string override {
+      return "Got a wrong color format. ";
+    }
+  };
+
+  struct StbiFailedToLoad : public IError {
+    [[nodiscard]]
+    auto to_string() const -> std::string override {
+      return "Stbi failed to load the image (either alloc fail or corupt "
+             "data) ";
+    }
+  };
+
+  using CreationError = VariantError<MissmatchSizes, WrongSize,
+                                     WrongColorFormat, StbiFailedToLoad>;
+
   static auto create(std::span<const uint8_t> data, SVec3 size,
-                     ImageFormat format) -> Result<Image, CreationError> {
-    using R = Result<Image, CreationError>;
+                     ImageFormat format) -> Result<CPUImage, CreationError> {
+    using R = Result<CPUImage, CreationError>;
 
     if (size.x * size.y * size.z * img_format_size(format) != data.size())
-      return R::err(CreationError::MissmatchSizes{
-          xy(size), img_format_size(format), data.size()});
+      return R::err(
+          MissmatchSizes{xy(size), img_format_size(format), data.size()});
 
     return R::ok(
-        Image(std::vector<uint8_t>(data.begin(), data.end()), size, format));
+        CPUImage(std::vector<uint8_t>(data.begin(), data.end()), size, format));
   }
 
   static auto create(std::vector<uint8_t>&& data, SVec3 size,
-                     ImageFormat format) -> Result<Image, CreationError> {
-    using R = Result<Image, CreationError>;
+                     ImageFormat format) -> Result<CPUImage, CreationError> {
+    using R = Result<CPUImage, CreationError>;
 
     if (size.x * size.y * size.z * img_format_size(format) != data.size())
-      return R::err(CreationError::MissmatchSizes{
-          xy(size), img_format_size(format), data.size()});
+      return R::err(
+          MissmatchSizes{xy(size), img_format_size(format), data.size()});
 
-    return R::ok(Image(std::move(data), size, format));
+    return R::ok(CPUImage(std::move(data), size, format));
   }
 
   static auto create(std::filesystem::path path)
-      -> Result<Image, CreationError> {
-    using R = Result<Image, CreationError>;
+      -> Result<CPUImage, VariantError<CreationError, CouldNotOpenFile>> {
+    using R = Result<CPUImage, VariantError<CreationError, CouldNotOpenFile>>;
 
     //-- Oppening the file
     std::basic_fstream<uint8_t> file{path, std::ios::in};
     if (!file.is_open() || file.bad())
-      return R::err(CreationError::FailedToOpenFile{std::move(path)});
+      return R::err(CouldNotOpenFile{std::move(path)});
 
     file.seekg(0, std::ios_base::end);
     auto file_size = file.tellg();
@@ -171,27 +138,31 @@ public:
     delete[] file_data;
 
     if (!data)
-      return R::err(CreationError::StbiFailedToLoad{});
+      return R::err(StbiFailedToLoad{});
 
     RAIIWrapper<uint8_t*, [](uint8_t* data) -> void { stbi_image_free(data); }>
         data_lock{std::move(data)};
 
     if (any(isize <= IVec3(0)))
-      return R::err(CreationError::WrongSize{isize});
+      return R::err(WrongSize{isize});
 
     // isize is IVec3
     SVec3 size = isize;
     if (0 >= n || n > 4)
-      return R::err(CreationError::WrongColorFormat{});
+      return R::err(WrongColorFormat{});
     auto format = static_cast<ImageFormat>(n);
 
     std::span<const uint8_t> data_span{data, size.x * size.y * size.z *
                                                  img_format_size(format)};
 
-    return create(data_span, size, format);
+    auto res = create(data_span, size, format);
+    if (!res)
+      return R::Err(res.unwrap_err());
+    else
+      return R::Ok(std::move(res.unwrap()));
   }
 
-  EXPLICIT_MOVE(Image);
+  EXPLICIT_MOVE(CPUImage);
 
   //== Methods ==//
 public:
@@ -219,7 +190,7 @@ public:
     return this->data;
   }
 
-  [[nodiscard]] auto clone() const& -> Image { return *this; }
+  [[nodiscard]] auto clone() const& -> CPUImage { return *this; }
 };
 
 } // namespace mjt

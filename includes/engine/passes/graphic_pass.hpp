@@ -814,7 +814,7 @@ private:
     auto sampler_ref = sampler.ref();
     uint32_t index = 0;
     for (auto& s : scene.sprite_collection)
-      w.write_image(1, s.view.ref(), vk::ImageLayout::ShaderReadOnlyOptimal,
+      w.write_image(1, s.view->ref(), vk::ImageLayout::ShaderReadOnlyOptimal,
                     vk::DescriptorType::SampledImage, std::nullopt, index++);
 
     w.write_sampler(2, sampler_ref);

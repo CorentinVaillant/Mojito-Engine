@@ -148,7 +148,7 @@ public:
     return cmd_flow.queue.get().wait_idle();
   }
 
-  auto create_gpu_image(const Image& image, vk::ImageAspectFlags aspects,
+  auto create_gpu_image(const CPUImage& image, vk::ImageAspectFlags aspects,
                         vk::ImageCreateFlags flags = {},
                         vk::ImageUsageFlags usages = {})
       -> Result<vk::Image, vk::Error>;
@@ -171,9 +171,12 @@ public:
 
   auto load_texture_from_disk(std::filesystem::path path,
                               ImageAspectFlags aspects = ImageAspectFlag::Color)
-      -> Result<Texture, VariantError<Image::CreationError, vk::Error>> {
+      -> Result<
+          Texture,
+          VariantError<VariantError<CPUImage::CreationError, CouldNotOpenFile>,
+                       vk::Error>> {
 
-    auto img_res = Image::create(path);
+    auto img_res = CPUImage::create(path);
     if (!img_res)
       return {std::move(img_res.unwrap_err())};
 
