@@ -23,6 +23,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libvulkan-dev vulkan-validationlayers glslang-tools spirv-tools
 
+      - name: Install Slang compiler
+        run: |
+          SLANG_VERSION=2026.24.2
+          curl -fsSL -o slang.tar.gz \
+            "https://github.com/shader-slang/slang/releases/download/v${SLANG_VERSION}/slang-${SLANG_VERSION}-linux-x86_64.tar.gz"
+          mkdir -p "$HOME/slang"
+          tar -xzf slang.tar.gz -C "$HOME/slang"
+          echo "$HOME/slang/bin" >> "$GITHUB_PATH"
+          "$HOME/slang/bin/slangc" -v
+
       - name: Install SDL3 build dependencies
         run: |
           sudo apt-get update
