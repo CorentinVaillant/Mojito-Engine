@@ -48,8 +48,18 @@ struct DeviceFeatures {
       .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTI_DRAW_FEATURES_EXT,
       .pNext = nullptr,
       .multiDraw = VK_TRUE,
-
   };
+  VkPhysicalDeviceHostImageCopyFeaturesEXT host_image_copy_features{
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_IMAGE_COPY_FEATURES_EXT,
+      .pNext = nullptr,
+      .hostImageCopy = VK_TRUE,
+  };
+  VkPhysicalDeviceMaintenance5FeaturesKHR maintenance5_feature{
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES_KHR,
+      .pNext = nullptr,
+      .maintenance5 = VK_TRUE,
+  };
+
   // TODO add all the required features
 
   DeviceFeatures() { chain(); }
@@ -71,6 +81,8 @@ private:
   void chain() {
     acc_struct_features.pNext = &rt_pipeline_features;
     rt_pipeline_features.pNext = &this->multi_draw_feature;
+    multi_draw_feature.pNext = &this->host_image_copy_features;
+    host_image_copy_features.pNext = &this->maintenance5_feature;
   }
 
 public:
@@ -122,6 +134,7 @@ struct QueueRequest {
 struct BackendParams {
   std::string app_name = "Vk app";
   bool use_validation_layer = DEFAULT_VALIDATION_LAYER;
+  bool stop_on_vulkan_error = false;
   U32Vec2 minimum_version = {1u, 4u};
   VkPhysicalDeviceFeatures physical_device_feature =
       DEFAULT_PHYSICAL_DEVICE_FEATURES;

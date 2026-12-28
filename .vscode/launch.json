@@ -4,13 +4,34 @@
     // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
-        
         {
-            "name": "C/C++ Debug: Launch with GDB",
+            "name": "Debug TestScene",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/builddir/TestScene",
-            "args": ["0"],
+            "args": [
+                "0"
+            ],
+            "stopAtEntry": true,
+            "cwd": "${workspaceFolder}/builddir",
+            "environment": [],
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        },
+        {
+            "name": "Debug ResourceManager_test",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/builddir/ResourceManager_test",
+            "args": [
+                "0"
+            ],
             "stopAtEntry": true,
             "cwd": "${workspaceFolder}/builddir",
             "environment": [],
@@ -23,6 +44,5 @@
                 }
             ]
         }
-
     ]
 }

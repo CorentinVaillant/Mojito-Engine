@@ -46,7 +46,7 @@ public:
 protected:
   [[nodiscard]] virtual auto get_alloc_infos() const -> VmaAllocationInfo = 0;
   [[nodiscard]] virtual auto get_allocation() const -> VmaAllocation = 0;
-  [[nodiscard]] virtual auto get_allocator() const -> VmaAllocator = 0;
+  [[nodiscard]] virtual auto get_allocator() const -> HandleRef<VmaAllocator> = 0;
 
 public:
   //* Only flush write data

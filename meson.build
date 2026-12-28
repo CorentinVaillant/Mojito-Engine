@@ -76,7 +76,7 @@ cpp_args += ['-DSHADER_DIR="@0@"'.format(shader_dir)]
 message('cpp args : ', cpp_args)
 message('link args : ', link_args)
 
-mjt_engine_lib =  static_library(
+mjt_engine_lib = static_library(
   'mojito_engine',
   srcs,
   include_directories: incdir,
@@ -86,19 +86,18 @@ mjt_engine_lib =  static_library(
 )
 
 mjt_engine_dep = declare_dependency(
-    link_with: mjt_engine_lib,
-    include_directories: incdir,
+  link_with: mjt_engine_lib,
+  include_directories: incdir,
 )
 
 meson.override_dependency('mjt_engine', mjt_engine_dep)
-
 
 #Examples compilation
 examples = {
   'TestScene': 'example/test_scene_example.cpp',
 }
 
-foreach ex_name, ex_src: examples
+foreach ex_name, ex_src : examples
   executable(
     ex_name,
     ex_src,
@@ -106,4 +105,25 @@ foreach ex_name, ex_src: examples
     cpp_args: cpp_args,
     link_args: link_args,
   )
+endforeach
+
+tests = {
+  'ResourceManager': ['ResourceManager_test', 'test/resource_manager_test.cpp', [], false],
+
+}
+
+foreach name, exe : tests
+  test(
+    name,
+    executable(
+      exe[0],
+      exe[1],
+      dependencies: [mjt_engine_dep] + deps,
+      cpp_args: cpp_args,
+      link_args: link_args,
+    ),
+    args: exe[2],
+    should_fail: exe[3],
+  )
+
 endforeach

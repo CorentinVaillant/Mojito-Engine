@@ -40,7 +40,7 @@ public:
             },
     };
 
-    return MakeVulkanResult(vkTransitionImageLayout(device, 1, &info));
+    return MakeVulkanResult(vkTransitionImageLayoutEXT(device, 1, &info));
   }
 
   auto image_ref() -> HandleRef<VkImage> {
@@ -74,7 +74,7 @@ public:
   Image(Image&& rval) = default;
   auto operator=(Image&& rval) -> Image& = default;
 
-  struct ImageCreateInfos {
+  struct CreateInfos {
     ImageCreateFlags img_flags;
     ImageType type;
     Format format;
@@ -93,7 +93,7 @@ public:
     AllocationCreationAdditionals additionals = {};
   };
 
-    static auto create(HandleRef<VmaAllocator> allocator,ImageCreateInfos infos)
+  static auto create(HandleRef<VmaAllocator> allocator, CreateInfos infos)
       -> VulkanResult<Image> {
 
     VkImageCreateInfo image_info{
@@ -125,8 +125,9 @@ public:
 
         .preferredFlags = infos.prefered_mem_props,
         .memoryTypeBits = infos.additionals.memory_type_bits,
-        .pool = infos.additionals.pool.has_value() ? infos.additionals.pool->raw()
-                                             : VK_NULL_HANDLE,
+        .pool = infos.additionals.pool.has_value()
+                    ? infos.additionals.pool->raw()
+                    : VK_NULL_HANDLE,
         .pUserData = infos.additionals.p_user_data,
         .priority = infos.additionals.priority,
         .minAlignment = infos.additionals.min_alignment,
@@ -176,16 +177,71 @@ public:
   [[nodiscard]] auto inline get_allocation() const -> VmaAllocation override {
     return handle.alloc;
   }
-  [[nodiscard]] auto inline get_allocator() const -> VmaAllocator override {
+  [[nodiscard]] auto inline get_allocator() const
+      -> HandleRef<VmaAllocator> override {
     return destroyer.allocator;
   }
 
   auto host_transition_layout(HandleRef<VkDevice> device,
                               ImageLayout new_layout, ImageAspectFlags aspects)
       -> auto {
-    return ImageAllocationRef(ref()).host_transition_layout(
+    auto res = ImageAllocationRef(ref()).host_transition_layout(
         device, this->curr_layout, new_layout, aspects, 0, mip_level_count, 0,
         array_layer_count);
+
+    if (res)
+      this->curr_layout = new_layout;
+    return res;
+  }
+
+  ///@brief copy the data from src to the image
+  ///@note requires the `VK_EXT_host_image_copy` and
+  ///`vkTransitionImageLayoutEXT`
+  auto write(HandleRef<VkDevice> device, const std::span<const uint8_t> src,
+             VkImageSubresourceLayers subresource_layers =
+                 {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                  .mipLevel = 0,
+                  .baseArrayLayer = 0,
+                  .layerCount = 1},
+             I32Vec3 image_offset = U32Vec3{0u}, uint32_t memory_row_length = 0,
+             uint32_t memory_image_height = 0, bool only_memcpy = false)
+      -> VulkanResult<> {
+
+    // Change layout
+    auto layout_res = host_transition_layout(
+        device, ImageLayout::TransferDstOptimal, subresource_layers.aspectMask);
+    if (layout_res)
+      return layout_res;
+
+    // Copy
+
+    VkMemoryToImageCopyEXT memory_to_image_copy{
+        .sType = VK_STRUCTURE_TYPE_MEMORY_TO_IMAGE_COPY_EXT,
+        .pNext = nullptr,
+        .pHostPointer = src.data(),
+        .memoryRowLength = memory_row_length,
+        .memoryImageHeight = memory_image_height,
+        .imageSubresource = subresource_layers,
+        .imageOffset = {.x = image_offset.x,
+                        .y = image_offset.y,
+                        .z = image_offset.z},
+        .imageExtent = {.width = extent.x,
+                        .height = extent.y,
+                        .depth = extent.z},
+    };
+
+    // Issue the copy
+    VkCopyMemoryToImageInfoEXT copy_memory_info{
+        .sType = VK_STRUCTURE_TYPE_COPY_MEMORY_TO_IMAGE_INFO_EXT,
+        .pNext = nullptr,
+        .flags = only_memcpy ? VK_HOST_IMAGE_COPY_MEMCPY_BIT_EXT
+                             : static_cast<VkHostImageCopyFlagBits>(0x0),
+        .dstImage = ref().image_ref(),
+        .dstImageLayout = static_cast<VkImageLayout>(curr_layout),
+        .regionCount = 1,
+        .pRegions = &memory_to_image_copy,
+    };
+    return MakeVulkanResult(vkCopyMemoryToImageEXT(device, &copy_memory_info));
   }
 
   auto

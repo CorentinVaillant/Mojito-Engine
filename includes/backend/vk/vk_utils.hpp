@@ -2,6 +2,9 @@
 #include <concepts>
 #include <deque>
 #include <functional>
+#include <optional>
+#include <source_location>
+#include <sstream>
 #include <string>
 #include <tuple>
 #include <type_traits>
@@ -301,6 +304,7 @@ public:
 class Error : public IError {
   VkResult code = VK_ERROR_UNKNOWN; // Should not be VK_SUCCESS.
   const char* location = nullptr;
+  std::optional<std::source_location> source_location = std::nullopt;
 
 public:
   [[nodiscard]] auto get_code() const -> auto { return code; }
@@ -309,11 +313,25 @@ public:
     if (code == VK_SUCCESS)
       Logger::log_warning("mjt::vk::Error with VK_SUCCESS value created.");
   }
-  Error(VkResult code, const char* location) : code(code), location(location) {}
+  Error(VkResult code, const char* location,
+        std::optional<std::source_location> source_location = std::nullopt)
+      : code(code), location(location),
+        source_location(std::move(source_location)) {}
   operator VkResult() const { return code; }
   [[nodiscard]] auto to_string() const -> std::string override {
-    return std::format(R"(Vulkan Error "{}" at "{}")", string_VkResult(code),
-                       !location ? "Unknown location" : location);
+
+    std::stringstream location_info;
+    if (location) {
+      location_info << location;
+      if (source_location.has_value())
+        location_info << "in function " << source_location->function_name()
+                      << " line " << source_location->line() << "in file "
+                      << source_location->file_name();
+    } else
+      location_info << "Unknowed location.";
+
+    return std::format(R"(Vulkan Error "{}" at {})", string_VkResult(code),
+                       std::string{location_info.str()});
   }
 };
 struct Ok {};
@@ -343,16 +361,19 @@ public:
 
 template <typename T = Ok> using VulkanResult = Result<T, Error>;
 
-static inline auto vulkan_result(VkResult result, const char* location)
+static inline auto vulkan_result(
+    VkResult result, const char* location,
+    std::optional<std::source_location> source_location = std::nullopt)
     -> VulkanResult<> {
   if (result == VK_SUCCESS) {
     return VulkanResult<>::ok({});
   } else {
-    return VulkanResult<>::err({result, location});
+    return VulkanResult<>::err(Error{result, location, source_location});
   }
 }
 
-#define MakeVulkanResult(x) mjt::vk::vulkan_result(x, #x)
+#define MakeVulkanResult(x)                                                    \
+  mjt::vk::vulkan_result(x, #x, std::source_location::current())
 
 ///@fn compressed_version_to_uvec4
 ///@brief Use this function to pass from a vulkan compressed version into an

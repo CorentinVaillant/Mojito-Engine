@@ -175,7 +175,8 @@ public:
   [[nodiscard]] auto inline get_allocation() const -> VmaAllocation override {
     return handle.alloc;
   }
-  [[nodiscard]] auto inline get_allocator() const -> VmaAllocator override {
+  [[nodiscard]] auto inline get_allocator() const
+      -> HandleRef<VmaAllocator> override {
     return destroyer.allocator;
   }
 };
